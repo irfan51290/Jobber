@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "jobber",
+    "slug": "jobber",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "jobber",
+    "platforms": ["ios"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.jobber.app",
+      "infoPlist": {
+        "NSCalendarsUsageDescription": "Jobber adds interview reminders to your calendar.",
+        "NSCalendarsFullAccessUsageDescription": "Jobber adds interview reminders to your calendar."
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-calendar",
+      ["expo-notifications", { "sounds": [] }]
+    ],
+    "extra": {
+      "router": { "origin": false },
+      "eas": { "projectId": "YOUR_EAS_PROJECT_ID" }
+    }
+  }
+}
