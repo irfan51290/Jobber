@@ -14,11 +14,40 @@ serve(async (req) => {
   }
 
   try {
-    const { resumeText } = await req.json() as { resumeText: string };
+    const { resumeText, resumePdfBase64 } = await req.json() as {
+      resumeText?: string;
+      resumePdfBase64?: string;
+    };
 
-    if (!resumeText || resumeText.trim().length < 50) {
+    let textToAnalyse = resumeText ?? '';
+
+    if (!textToAnalyse && resumePdfBase64) {
+      const visionCompletion = await openai.chat.completions.create({
+        model: 'gpt-4-turbo-preview',
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: 'Extract all text from this PDF resume. Return only the raw text, preserving structure.',
+              },
+              {
+                type: 'image_url',
+                image_url: {
+                  url: `data:application/pdf;base64,${resumePdfBase64}`,
+                },
+              },
+            ],
+          },
+        ],
+      });
+      textToAnalyse = visionCompletion.choices[0].message.content ?? '';
+    }
+
+    if (!textToAnalyse || textToAnalyse.trim().length < 50) {
       return new Response(
-        JSON.stringify({ error: 'Resume text too short or missing' }),
+        JSON.stringify({ error: 'Could not extract text from PDF' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
@@ -46,7 +75,7 @@ Be precise. Do not fabricate information. If a field is not in the resume, retur
         },
         {
           role: 'user',
-          content: resumeText,
+          content: textToAnalyse,
         },
       ],
     });
