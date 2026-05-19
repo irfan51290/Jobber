@@ -8,6 +8,20 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+async function extractTextFromBase64Pdf(base64: string): Promise<string> {
+  // Decode base64 to bytes
+  const binaryStr = atob(base64);
+  const bytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    bytes[i] = binaryStr.charCodeAt(i);
+  }
+
+  // Use pdf-parse to extract text
+  const { default: pdfParse } = await import('npm:pdf-parse@1.1.1');
+  const result = await pdfParse(Buffer.from(bytes));
+  return result.text ?? '';
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -22,27 +36,7 @@ serve(async (req) => {
     let textToAnalyse = resumeText ?? '';
 
     if (!textToAnalyse && resumePdfBase64) {
-      const visionCompletion = await openai.chat.completions.create({
-        model: 'gpt-4-turbo-preview',
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: 'Extract all text from this PDF resume. Return only the raw text, preserving structure.',
-              },
-              {
-                type: 'image_url',
-                image_url: {
-                  url: `data:application/pdf;base64,${resumePdfBase64}`,
-                },
-              },
-            ],
-          },
-        ],
-      });
-      textToAnalyse = visionCompletion.choices[0].message.content ?? '';
+      textToAnalyse = await extractTextFromBase64Pdf(resumePdfBase64);
     }
 
     if (!textToAnalyse || textToAnalyse.trim().length < 50) {

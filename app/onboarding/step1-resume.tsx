@@ -49,9 +49,8 @@ export default function Step1Resume() {
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('resumes')
-        .getPublicUrl(filePath);
+      // Store the storage path; signed URLs generated on-demand elsewhere
+      const resumeStoragePath = filePath;
 
       // Call parse-resume Edge Function with the base64 PDF
       const { data, error } = await supabase.functions.invoke('parse-resume', {
@@ -76,7 +75,7 @@ export default function Step1Resume() {
         cover_letter_template: parsed.summary
           ? `Hi, I'm ${parsed.name}, ${parsed.summary}`
           : null,
-        master_resume_url: publicUrl,
+        master_resume_url: resumeStoragePath,
         profile_data: {
           suggested_roles: parsed.suggested_roles ?? [],
           career_switch_roles: parsed.career_switch_roles ?? [],
