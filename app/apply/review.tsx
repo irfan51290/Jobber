@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   ActivityIndicator, Alert,
@@ -59,7 +59,7 @@ export default function ReviewScreen() {
 
     load();
     return () => { cancelled = true; };
-  }, [jobId]);
+  }, [jobId, router]);
 
   async function handleSendAndApply() {
     if (!job || !diff) return;
