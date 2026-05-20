@@ -10,6 +10,8 @@ import {
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import { colors } from '../src/theme';
+import { registerForPushNotifications, savePushToken } from '../src/lib/notifications';
+import { supabase } from '../src/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,7 +23,14 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync();
+    if (fontsLoaded) {
+      SplashScreen.hideAsync();
+      registerForPushNotifications().then(async (token) => {
+        if (!token) return;
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) savePushToken(session.user.id, token);
+      });
+    }
   }, [fontsLoaded]);
 
   if (!fontsLoaded) return null;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Application, ApplicationStatus } from '../types';
+import { scheduleInterviewReminder } from '../lib/notifications';
 
 interface UseApplicationsResult {
   applications: Application[];
@@ -63,9 +64,20 @@ export function useApplications(): UseApplicationsResult {
   const updateInterviewDate = useCallback(async (id: string, interviewAt: string) => {
     const { error: updateError } = await supabase.from('applications').update({ interview_at: interviewAt }).eq('id', id);
     if (updateError) throw updateError;
-    setApplications((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, interview_at: interviewAt } : a)),
-    );
+    setApplications((prev) => {
+      // Schedule local notification reminders for the interview
+      const app = prev.find((a) => a.id === id);
+      if (app?.job) {
+        scheduleInterviewReminder(
+          new Date(interviewAt),
+          app.job.title,
+          app.job.company,
+        ).catch(() => {
+          // Notification scheduling is best-effort — don't fail the update
+        });
+      }
+      return prev.map((a) => (a.id === id ? { ...a, interview_at: interviewAt } : a));
+    });
   }, []);
 
   const updateCalendarEventId = useCallback(async (id: string, calendarEventId: string) => {
