@@ -33,7 +33,7 @@ export default function RootLayout() {
             console.error('[notifications] savePushToken failed:', err)
           );
         }
-      });
+      }).catch((err) => console.error('[notifications] registration failed:', err));
     }
   }, [fontsLoaded]);
 

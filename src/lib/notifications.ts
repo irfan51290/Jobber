@@ -32,11 +32,13 @@ export async function registerForPushNotifications(): Promise<string | null> {
 
 export async function savePushToken(userId: string, token: string): Promise<void> {
   // Fetch existing profile_data to avoid overwriting other keys
-  const { data: existing } = await supabase
+  const { data: existing, error: fetchError } = await supabase
     .from('users')
     .select('profile_data')
     .eq('id', userId)
     .single();
+
+  if (fetchError) throw new Error(`Failed to fetch profile data: ${fetchError.message}`);
 
   const merged = { ...(existing?.profile_data as Record<string, unknown> ?? {}), push_token: token };
 
