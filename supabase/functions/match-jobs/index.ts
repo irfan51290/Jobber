@@ -153,7 +153,7 @@ serve(async (req) => {
 
         if (cached) return { ...job, why_blurb: cached.why_blurb, score: cached.score };
 
-        const why_blurb = await generateWhyBlurb(job, profile);
+        const why_blurb = await generateWhyBlurb(job, profile).catch(() => 'Strong match for your target roles.');
 
         await serviceSupabase.from('match_cache').upsert({
           user_id: authUser.id,
