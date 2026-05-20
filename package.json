@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.2.3",
-    "phosphor-react-native": "^2.2.0",
     "@react-navigation/bottom-tabs": "^6.5.20",
     "@react-navigation/native": "^6.1.17",
     "@supabase/supabase-js": "^2.43.0",
@@ -30,6 +29,7 @@
     "expo-splash-screen": "~0.27.5",
     "expo-status-bar": "~1.12.1",
     "expo-web-browser": "~13.0.3",
+    "phosphor-react-native": "^2.2.0",
     "react": "18.2.0",
     "react-native": "0.74.1",
     "react-native-deck-swiper": "^2.0.16",
@@ -51,7 +51,9 @@
   },
   "jest": {
     "preset": "jest-expo",
-    "setupFilesAfterFramework": ["@testing-library/jest-native/extend-expect"],
+    "setupFilesAfterFramework": [
+      "@testing-library/jest-native/extend-expect"
+    ],
     "moduleNameMapper": {
       "^react-native-svg$": "<rootDir>/__mocks__/react-native-svg.js"
     },
