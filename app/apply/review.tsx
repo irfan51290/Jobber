@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
 import { colors, typography, spacing, radii, shadows } from '../../src/theme';
-import type { TailoredResumeDiff } from '../../src/types';
+import type { TailoredResumeDiff, Job } from '../../src/types';
 import { X, PaperPlaneTilt, PencilSimple } from 'phosphor-react-native';
 
 type Tab = 'resume' | 'cover';
@@ -18,45 +18,56 @@ export default function ReviewScreen() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [diff, setDiff] = useState<TailoredResumeDiff | null>(null);
-  const [job, setJob] = useState<any>(null);
+  const [job, setJob] = useState<Job | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('resume');
   const [changeCount, setChangeCount] = useState(0);
 
   useEffect(() => {
     if (!jobId) return;
-    loadTailored();
-  }, [jobId]);
+    let cancelled = false;
 
-  async function loadTailored() {
-    setLoading(true);
-    try {
-      const [{ data: jobData }, tailorResult] = await Promise.all([
-        supabase.from('jobs').select('*').eq('id', jobId).single(),
-        supabase.functions.invoke('tailor-resume', { body: { jobId } }),
-      ]);
+    async function load() {
+      setLoading(true);
+      try {
+        const [{ data: jobData, error: jobError }, tailorResult] = await Promise.all([
+          supabase.from('jobs').select('*').eq('id', jobId).single(),
+          supabase.functions.invoke('tailor-resume', { body: { jobId } }),
+        ]);
 
-      if (tailorResult.error) throw tailorResult.error;
-      setJob(jobData);
-      const d = tailorResult.data?.data as TailoredResumeDiff;
-      setDiff(d);
-      const count = (d?.bullets?.length ?? 0) +
-        (d?.summary ? 1 : 0) +
-        (d?.cover_letter ? 1 : 0);
-      setChangeCount(count);
-    } catch (err: any) {
-      Alert.alert('Error', err.message ?? 'Could not tailor resume');
-      router.back();
-    } finally {
-      setLoading(false);
+        if (jobError) throw jobError;
+        if (!jobData) throw new Error('Job not found');
+        if (tailorResult.error) throw tailorResult.error;
+
+        if (!cancelled) {
+          setJob(jobData);
+          const d = tailorResult.data?.data as TailoredResumeDiff;
+          setDiff(d);
+          const count = (d?.bullets?.length ?? 0) +
+            (d?.summary ? 1 : 0) +
+            (d?.cover_letter ? 1 : 0);
+          setChangeCount(count);
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          Alert.alert('Error', err.message ?? 'Could not tailor resume');
+          router.back();
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
-  }
+
+    load();
+    return () => { cancelled = true; };
+  }, [jobId]);
 
   async function handleSendAndApply() {
     if (!job || !diff) return;
     setSending(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('Not authenticated');
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !data.session) throw sessionError ?? new Error('Not authenticated');
+      const session = data.session;
 
       // Create application record
       const { data: application, error: appError } = await supabase
@@ -83,11 +94,16 @@ export default function ReviewScreen() {
         if (error) throw error;
         router.replace('/(tabs)/applied');
       } else {
-        // easy_apply or url — open WebView
+        const url = job.apply_contact;
+        if (!url) {
+          Alert.alert('Error', 'No application URL available for this job.');
+          setSending(false);
+          return;
+        }
         router.replace({
           pathname: '/apply/webview',
           params: {
-            url: job.apply_contact,
+            url,
             applicationId: application.id,
             jobTitle: job.title,
             company: job.company,
@@ -169,7 +185,7 @@ export default function ReviewScreen() {
 
       {/* Action buttons */}
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.editButton}>
+        <TouchableOpacity style={styles.editButton} onPress={() => Alert.alert('Coming soon', 'Resume editing will be available in a future update.')}>
           <PencilSimple size={16} color={colors.accent} />
           <Text style={styles.editButtonText}>Edit</Text>
         </TouchableOpacity>
@@ -216,7 +232,7 @@ function ResumeTab({ diff }: { diff: TailoredResumeDiff | null }) {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Experience</Text>
           {diff.bullets.map((b, i) => (
-            <Text key={i} style={styles.bullet}>
+            <Text key={`${b.section ?? ''}-${b.index ?? i}`} style={styles.bullet}>
               •{' '}<Highlight>{b.tailored}</Highlight>
             </Text>
           ))}
