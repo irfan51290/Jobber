@@ -166,3 +166,6 @@ CREATE POLICY "Users can update own resume" ON storage.objects
   FOR UPDATE USING (
     bucket_id = 'resumes' AND auth.uid()::text = (storage.foldername(name))[1]
   );
+
+-- Unique constraint for job deduplication
+ALTER TABLE public.jobs ADD CONSTRAINT jobs_title_company_unique UNIQUE (title, company);
