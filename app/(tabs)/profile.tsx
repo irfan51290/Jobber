@@ -136,7 +136,13 @@ export default function ProfileScreen() {
             <Text style={styles.cardLabel}>Open to career switch?</Text>
             <Switch
               value={profile.career_switch}
-              onValueChange={(v) => updateField('career_switch', v)}
+              onValueChange={async (v) => {
+                try {
+                  await updateField('career_switch', v);
+                } catch (err: any) {
+                  Alert.alert('Error', err.message ?? 'Could not update career switch preference');
+                }
+              }}
               trackColor={{ false: colors.border, true: colors.accent }}
               thumbColor={colors.surface}
             />
