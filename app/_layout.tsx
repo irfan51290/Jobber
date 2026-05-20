@@ -28,7 +28,11 @@ export default function RootLayout() {
       registerForPushNotifications().then(async (token) => {
         if (!token) return;
         const { data: { session } } = await supabase.auth.getSession();
-        if (session) savePushToken(session.user.id, token);
+        if (session) {
+          savePushToken(session.user.id, token).catch((err) =>
+            console.error('[notifications] savePushToken failed:', err)
+          );
+        }
       });
     }
   }, [fontsLoaded]);

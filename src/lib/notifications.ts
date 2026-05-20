@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { supabase } from './supabase';
 
 Notifications.setNotificationHandler({
@@ -23,15 +24,28 @@ export async function registerForPushNotifications(): Promise<string | null> {
 
   if (finalStatus !== 'granted') return null;
 
-  const token = await Notifications.getExpoPushTokenAsync();
+  const token = await Notifications.getExpoPushTokenAsync({
+    projectId: Constants.expoConfig?.extra?.eas?.projectId,
+  });
   return token.data;
 }
 
 export async function savePushToken(userId: string, token: string): Promise<void> {
-  await supabase
+  // Fetch existing profile_data to avoid overwriting other keys
+  const { data: existing } = await supabase
     .from('users')
-    .update({ profile_data: { push_token: token } })
+    .select('profile_data')
+    .eq('id', userId)
+    .single();
+
+  const merged = { ...(existing?.profile_data as Record<string, unknown> ?? {}), push_token: token };
+
+  const { error } = await supabase
+    .from('users')
+    .update({ profile_data: merged })
     .eq('id', userId);
+
+  if (error) throw new Error(`Failed to save push token: ${error.message}`);
 }
 
 export async function scheduleInterviewReminder(
@@ -49,7 +63,7 @@ export async function scheduleInterviewReminder(
         title: 'Interview tomorrow',
         body: `Interview with ${company} tomorrow at ${interviewDate.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}`,
       },
-      trigger: { date: remind24h },
+      trigger: remind24h,
     });
   }
 
@@ -61,7 +75,7 @@ export async function scheduleInterviewReminder(
         title: 'Interview in 1 hour',
         body: `Your interview with ${company} for ${jobTitle} starts in 1 hour`,
       },
-      trigger: { date: remind1h },
+      trigger: remind1h,
     });
   }
 }

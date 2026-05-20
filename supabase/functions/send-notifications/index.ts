@@ -22,18 +22,18 @@ serve(async (req) => {
       .not('profile_data->push_token', 'is', null);
 
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
+
+    // Hoist count query above the user loop
+    const { count } = await supabase
+      .from('jobs')
+      .select('*', { count: 'exact', head: true })
+      .gte('fetched_at', today.toISOString());
 
     const messages = [];
     for (const user of users ?? []) {
       const pushToken = (user.profile_data as any)?.push_token;
       if (!pushToken) continue;
-
-      // Count new jobs today (rough estimate: jobs fetched today)
-      const { count } = await supabase
-        .from('jobs')
-        .select('*', { count: 'exact', head: true })
-        .gte('fetched_at', today.toISOString());
 
       if (count && count > 0) {
         messages.push({
@@ -46,11 +46,16 @@ serve(async (req) => {
     }
 
     if (messages.length > 0) {
-      await fetch('https://exp.host/--/api/v2/push/send', {
+      const pushRes = await fetch('https://exp.host/--/api/v2/push/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(messages),
       });
+
+      if (!pushRes.ok) {
+        const errText = await pushRes.text();
+        throw new Error(`Expo push API error: ${errText}`);
+      }
     }
 
     return new Response(
