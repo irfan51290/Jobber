@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, TextInput,
 } from 'react-native';
@@ -19,6 +19,16 @@ const NEXT_STATUS: Partial<Record<ApplicationStatus, ApplicationStatus>> = {
   interview: 'offer',
 };
 
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-AU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 interface ApplicationCardProps {
   application: Application;
   onStatusChange: (id: string, status: ApplicationStatus) => void;
@@ -30,6 +40,10 @@ export function ApplicationCard({ application, onStatusChange, onAddCalendar, on
   const [expanded, setExpanded] = useState(false);
   const [notes, setNotes] = useState(application.notes ?? '');
 
+  useEffect(() => {
+    setNotes(application.notes ?? '');
+  }, [application.notes]);
+
   const job = application.job;
   const statusConfig = STATUS_CONFIG[application.status];
   const nextStatus = NEXT_STATUS[application.status];
@@ -39,16 +53,6 @@ export function ApplicationCard({ application, onStatusChange, onAddCalendar, on
   const salary = job?.salary_min
     ? `$${Math.round(job.salary_min / 1000)}k`
     : null;
-
-  function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString('en-AU', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
 
   return (
     <View style={[styles.card, application.status === 'offer' && styles.cardOffer]}>

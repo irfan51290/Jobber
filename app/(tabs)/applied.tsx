@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator,
+  ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Calendar from 'expo-calendar';
@@ -20,7 +20,7 @@ const FILTER_TABS: { key: Filter; label: string }[] = [
 ];
 
 export default function AppliedScreen() {
-  const { applications, loading, error, updateStatus, updateNotes, updateInterviewDate } = useApplications();
+  const { applications, loading, error, updateStatus, updateNotes, updateInterviewDate, updateCalendarEventId } = useApplications();
   const [filter, setFilter] = useState<Filter>('all');
 
   const filtered = filter === 'all'
@@ -34,37 +34,43 @@ export default function AppliedScreen() {
   };
 
   async function addToCalendar(application: Application) {
-    const { status } = await Calendar.requestCalendarPermissionsAsync();
-    if (status !== 'granted') return;
+    try {
+      if (!application.interview_at) return;
 
-    const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-    const defaultCal = calendars.find((c) => c.allowsModifications && c.source?.name === 'iCloud')
-      ?? calendars.find((c) => c.allowsModifications);
+      const { status } = await Calendar.requestCalendarPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Please allow Calendar access in Settings to add interview reminders.');
+        return;
+      }
 
-    if (!defaultCal) return;
+      const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+      const defaultCal = calendars.find((c) => c.allowsModifications && c.source?.name === 'iCloud')
+        ?? calendars.find((c) => c.allowsModifications);
 
-    const interviewDate = new Date(application.interview_at!);
-    const endDate = new Date(interviewDate.getTime() + 60 * 60 * 1000); // 1hr
+      if (!defaultCal) {
+        Alert.alert('No calendar found', 'No writable calendar found on this device.');
+        return;
+      }
 
-    const eventId = await Calendar.createEventAsync(defaultCal.id, {
-      title: `Interview: ${application.job?.title} @ ${application.job?.company}`,
-      startDate: interviewDate,
-      endDate,
-      alarms: [
-        { relativeOffset: -24 * 60 }, // 24h before
-        { relativeOffset: -60 },       // 1h before
-      ],
-      notes: `Job application tracked in Jobber.`,
-    });
+      const interviewDate = new Date(application.interview_at);
+      const endDate = new Date(interviewDate.getTime() + 60 * 60 * 1000);
 
-    await updateInterviewDate(application.id, interviewDate.toISOString());
+      const eventId = await Calendar.createEventAsync(defaultCal.id, {
+        title: `Interview: ${application.job?.title} @ ${application.job?.company}`,
+        startDate: interviewDate,
+        endDate,
+        alarms: [
+          { relativeOffset: -24 * 60 },
+          { relativeOffset: -60 },
+        ],
+        notes: `Job application tracked in Jobber.`,
+      });
 
-    // Store calendar_event_id so we can update it later
-    const { supabase } = await import('../../src/lib/supabase');
-    await supabase
-      .from('applications')
-      .update({ calendar_event_id: eventId })
-      .eq('id', application.id);
+      await updateInterviewDate(application.id, interviewDate.toISOString());
+      await updateCalendarEventId(application.id, eventId);
+    } catch (err: any) {
+      Alert.alert('Error', err.message ?? 'Could not add to calendar');
+    }
   }
 
   return (

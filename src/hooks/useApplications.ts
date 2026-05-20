@@ -9,6 +9,7 @@ interface UseApplicationsResult {
   updateStatus: (id: string, status: ApplicationStatus) => Promise<void>;
   updateNotes: (id: string, notes: string) => Promise<void>;
   updateInterviewDate: (id: string, interviewAt: string) => Promise<void>;
+  updateCalendarEventId: (id: string, calendarEventId: string) => Promise<void>;
   refresh: () => void;
 }
 
@@ -44,23 +45,34 @@ export function useApplications(): UseApplicationsResult {
   }, [fetchApplications]);
 
   const updateStatus = useCallback(async (id: string, status: ApplicationStatus) => {
-    await supabase.from('applications').update({ status }).eq('id', id);
+    const { error: updateError } = await supabase.from('applications').update({ status }).eq('id', id);
+    if (updateError) throw updateError;
     setApplications((prev) =>
       prev.map((a) => (a.id === id ? { ...a, status } : a)),
     );
   }, []);
 
   const updateNotes = useCallback(async (id: string, notes: string) => {
-    await supabase.from('applications').update({ notes }).eq('id', id);
+    const { error: updateError } = await supabase.from('applications').update({ notes }).eq('id', id);
+    if (updateError) throw updateError;
     setApplications((prev) =>
       prev.map((a) => (a.id === id ? { ...a, notes } : a)),
     );
   }, []);
 
   const updateInterviewDate = useCallback(async (id: string, interviewAt: string) => {
-    await supabase.from('applications').update({ interview_at: interviewAt }).eq('id', id);
+    const { error: updateError } = await supabase.from('applications').update({ interview_at: interviewAt }).eq('id', id);
+    if (updateError) throw updateError;
     setApplications((prev) =>
       prev.map((a) => (a.id === id ? { ...a, interview_at: interviewAt } : a)),
+    );
+  }, []);
+
+  const updateCalendarEventId = useCallback(async (id: string, calendarEventId: string) => {
+    const { error: updateError } = await supabase.from('applications').update({ calendar_event_id: calendarEventId }).eq('id', id);
+    if (updateError) throw updateError;
+    setApplications((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, calendar_event_id: calendarEventId } : a)),
     );
   }, []);
 
@@ -71,6 +83,7 @@ export function useApplications(): UseApplicationsResult {
     updateStatus,
     updateNotes,
     updateInterviewDate,
+    updateCalendarEventId,
     refresh: fetchApplications,
   };
 }
