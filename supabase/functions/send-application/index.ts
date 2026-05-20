@@ -60,6 +60,12 @@ serve(async (req) => {
   }
 
   const authHeader = req.headers.get('Authorization');
+  if (!authHeader) {
+    return new Response(
+      JSON.stringify({ error: 'Unauthorized' }),
+      { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    );
+  }
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_ANON_KEY')!,
@@ -68,6 +74,12 @@ serve(async (req) => {
 
   try {
     const { applicationId, jobId, diff } = await req.json();
+    if (!applicationId || !jobId) {
+      return new Response(
+        JSON.stringify({ error: 'Missing applicationId or jobId' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
     const { data: { user: authUser } } = await supabase.auth.getUser();
     if (!authUser) throw new Error('Unauthorized');
 
@@ -101,10 +113,12 @@ serve(async (req) => {
     }
 
     // Update application record
-    await supabase
+    const { error: updateError } = await supabase
       .from('applications')
       .update({ status: 'applied' })
-      .eq('id', applicationId);
+      .eq('id', applicationId)
+      .eq('user_id', authUser.id);
+    if (updateError) throw new Error(`Failed to record application: ${updateError.message}`);
 
     return new Response(
       JSON.stringify({ message: 'Application sent' }),

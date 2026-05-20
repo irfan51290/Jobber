@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { User } from '../../src/types';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -9,7 +10,7 @@ import { colors, typography, spacing, radii } from '../../src/theme';
 import { X, Check } from 'phosphor-react-native';
 
 // JS to inject into job application forms to auto-fill known fields
-const AUTOFILL_JS = (profile: any) => `
+const AUTOFILL_JS = (profile: User | null) => `
 (function() {
   const fields = {
     name: ${JSON.stringify(profile?.name ?? '')},
@@ -47,20 +48,24 @@ export default function WebviewScreen() {
   const router = useRouter();
   const { profile } = useProfileStore();
   const webviewRef = useRef<WebView>(null);
+  const hasInjected = useRef(false);
   const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    if (!url) router.back();
+  }, [url, router]);
+
   async function handleDone() {
-    await supabase
+    if (!applicationId) return;
+    const { error } = await supabase
       .from('applications')
       .update({ status: 'applied' })
       .eq('id', applicationId);
+    if (error) return; // RLS blocked or not found — don't navigate as if successful
     router.replace('/(tabs)/applied');
   }
 
-  if (!url) {
-    router.back();
-    return null;
-  }
+  if (!url) return null;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -90,8 +95,10 @@ export default function WebviewScreen() {
         style={{ flex: 1 }}
         onLoadEnd={() => {
           setLoading(false);
-          // Inject autofill after page loads
-          webviewRef.current?.injectJavaScript(AUTOFILL_JS(profile));
+          if (!hasInjected.current) {
+            hasInjected.current = true;
+            webviewRef.current?.injectJavaScript(AUTOFILL_JS(profile));
+          }
         }}
         javaScriptEnabled
         domStorageEnabled
