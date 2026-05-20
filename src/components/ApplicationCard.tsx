@@ -23,9 +23,10 @@ interface ApplicationCardProps {
   application: Application;
   onStatusChange: (id: string, status: ApplicationStatus) => void;
   onAddCalendar: (application: Application) => void;
+  onNotesChange?: (id: string, notes: string) => void;
 }
 
-export function ApplicationCard({ application, onStatusChange, onAddCalendar }: ApplicationCardProps) {
+export function ApplicationCard({ application, onStatusChange, onAddCalendar, onNotesChange }: ApplicationCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [notes, setNotes] = useState(application.notes ?? '');
 
@@ -102,6 +103,7 @@ export function ApplicationCard({ application, onStatusChange, onAddCalendar }: 
             style={styles.notesInput}
             value={notes}
             onChangeText={setNotes}
+            onBlur={() => onNotesChange?.(application.id, notes)}
             placeholder="Add interview prep, recruiter contacts..."
             placeholderTextColor={colors.text.muted}
             multiline

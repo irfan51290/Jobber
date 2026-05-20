@@ -20,7 +20,7 @@ const FILTER_TABS: { key: Filter; label: string }[] = [
 ];
 
 export default function AppliedScreen() {
-  const { applications, loading, error, updateStatus, updateInterviewDate } = useApplications();
+  const { applications, loading, error, updateStatus, updateNotes, updateInterviewDate } = useApplications();
   const [filter, setFilter] = useState<Filter>('all');
 
   const filtered = filter === 'all'
@@ -131,6 +131,7 @@ export default function AppliedScreen() {
               key={app.id}
               application={app}
               onStatusChange={updateStatus}
+              onNotesChange={updateNotes}
               onAddCalendar={addToCalendar}
             />
           ))}
