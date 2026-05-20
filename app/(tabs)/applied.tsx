@@ -33,6 +33,22 @@ export default function AppliedScreen() {
     offer: applications.filter((a) => a.status === 'offer').length,
   };
 
+  async function handleStatusChange(id: string, status: ApplicationStatus) {
+    try {
+      await updateStatus(id, status);
+    } catch (err: any) {
+      Alert.alert('Error', err.message ?? 'Could not update status');
+    }
+  }
+
+  async function handleNotesChange(id: string, notes: string) {
+    try {
+      await updateNotes(id, notes);
+    } catch {
+      // Notes save failure is silent — user can retry by blurring the field again
+    }
+  }
+
   async function addToCalendar(application: Application) {
     try {
       if (!application.interview_at) return;
@@ -136,8 +152,8 @@ export default function AppliedScreen() {
             <ApplicationCard
               key={app.id}
               application={app}
-              onStatusChange={updateStatus}
-              onNotesChange={updateNotes}
+              onStatusChange={handleStatusChange}
+              onNotesChange={handleNotesChange}
               onAddCalendar={addToCalendar}
             />
           ))}
