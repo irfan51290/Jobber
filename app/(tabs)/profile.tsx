@@ -22,7 +22,11 @@ export default function ProfileScreen() {
   const router = useRouter();
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Sign out locally even if the server call fails
+    }
     clearSession();
     router.replace('/onboarding/auth');
   }
@@ -38,12 +42,16 @@ export default function ProfileScreen() {
     }
   }
 
-  function toggleRole(role: string) {
+  async function toggleRole(role: string) {
     const current = profile?.target_roles ?? [];
     const updated = current.includes(role)
       ? current.filter((r) => r !== role)
       : [...current, role];
-    updateField('target_roles', updated);
+    try {
+      await updateField('target_roles', updated);
+    } catch (err: any) {
+      Alert.alert('Error', err.message ?? 'Could not update roles');
+    }
   }
 
   if (!profile) {
@@ -56,8 +64,8 @@ export default function ProfileScreen() {
     );
   }
 
-  const suggestedRoles: string[] = (profile.profile_data as any)?.suggested_roles ?? [];
-  const switchRoles: string[] = (profile.profile_data as any)?.career_switch_roles ?? [];
+  const suggestedRoles = (profile.profile_data?.suggested_roles as string[] | undefined) ?? [];
+  const switchRoles = (profile.profile_data?.career_switch_roles as string[] | undefined) ?? [];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -71,7 +79,10 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Personal Info</Text>
         <View style={styles.card}>
           <EditableField label="Name" value={profile.name} onSave={(v) => updateField('name', v)} />
-          <EditableField label="Email" value={profile.email} onSave={(v) => updateField('email', v)} />
+          <View>
+            <Text style={styles.fieldLabel}>Email</Text>
+            <Text style={styles.fieldValue}>{profile.email}</Text>
+          </View>
           <EditableField label="Phone" value={profile.phone ?? ''} onSave={(v) => updateField('phone', v || null)} />
           <EditableField label="LinkedIn URL" value={profile.linkedin_url ?? ''} onSave={(v) => updateField('linkedin_url', v || null)} />
         </View>
@@ -83,7 +94,7 @@ export default function ProfileScreen() {
           <EditableField
             label="Years Experience"
             value={String(profile.years_experience ?? '')}
-            onSave={(v) => updateField('years_experience', parseInt(v) || null)}
+            onSave={(v) => { const n = parseInt(v); updateField('years_experience', isNaN(n) ? null : n); }}
           />
         </View>
 
@@ -138,12 +149,12 @@ export default function ProfileScreen() {
           <EditableField
             label="Min Salary (AUD)"
             value={String(profile.salary_min ?? '')}
-            onSave={(v) => updateField('salary_min', parseInt(v) || null)}
+            onSave={(v) => { const n = parseInt(v); updateField('salary_min', isNaN(n) ? null : n); }}
           />
           <EditableField
             label="Max Salary (AUD)"
             value={String(profile.salary_max ?? '')}
-            onSave={(v) => updateField('salary_max', parseInt(v) || null)}
+            onSave={(v) => { const n = parseInt(v); updateField('salary_max', isNaN(n) ? null : n); }}
           />
           <Text style={[styles.cardLabel, { marginTop: spacing[2] }]}>Location</Text>
           <View style={styles.tagsRow}>
@@ -152,12 +163,16 @@ export default function ProfileScreen() {
                 key={loc}
                 label={loc}
                 selected={(profile.locations ?? []).includes(loc)}
-                onPress={() => {
+                onPress={async () => {
                   const current = profile.locations ?? [];
-                  updateField(
-                    'locations',
-                    current.includes(loc) ? current.filter((l) => l !== loc) : [...current, loc],
-                  );
+                  try {
+                    await updateField(
+                      'locations',
+                      current.includes(loc) ? current.filter((l) => l !== loc) : [...current, loc],
+                    );
+                  } catch (err: any) {
+                    Alert.alert('Error', err.message ?? 'Could not update location');
+                  }
                 }}
               />
             ))}
@@ -299,5 +314,18 @@ const styles = StyleSheet.create({
     fontFamily: typography.sansMedium,
     fontSize: 15,
     color: colors.status.rejected,
+  },
+  fieldLabel: {
+    fontFamily: typography.sansMedium,
+    fontSize: 11,
+    color: colors.text.secondary,
+    textTransform: 'uppercase' as const,
+    letterSpacing: 0.5,
+    marginBottom: 2,
+  },
+  fieldValue: {
+    fontFamily: typography.sans,
+    fontSize: 14,
+    color: colors.text.primary,
   },
 });

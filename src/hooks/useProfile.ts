@@ -37,12 +37,15 @@ export function useProfile(): UseProfileResult {
     if (!session) return;
     setSaving(true);
     try {
+      // Read as Base64 for the Edge Function
       const base64 = await FileSystem.readAsStringAsync(uri, {
         encoding: FileSystem.EncodingType.Base64,
       });
-      const binaryStr = atob(base64);
-      const bytes = new Uint8Array(binaryStr.length);
-      for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+
+      // Use fetch to get binary bytes for Supabase Storage (avoids atob dependency)
+      const response = await fetch(uri);
+      const arrayBuffer = await response.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
 
       const filePath = `${session.user.id}/master-resume.pdf`;
       const { error: uploadErr } = await supabase.storage
