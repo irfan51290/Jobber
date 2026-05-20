@@ -1,0 +1,76 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
+import type { Application, ApplicationStatus } from '../types';
+
+interface UseApplicationsResult {
+  applications: Application[];
+  loading: boolean;
+  error: string | null;
+  updateStatus: (id: string, status: ApplicationStatus) => Promise<void>;
+  updateNotes: (id: string, notes: string) => Promise<void>;
+  updateInterviewDate: (id: string, interviewAt: string) => Promise<void>;
+  refresh: () => void;
+}
+
+export function useApplications(): UseApplicationsResult {
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchApplications = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Not authenticated');
+
+      const { data, error: fetchError } = await supabase
+        .from('applications')
+        .select('*, job:jobs(*)')
+        .eq('user_id', session.user.id)
+        .order('created_at', { ascending: false });
+
+      if (fetchError) throw fetchError;
+      setApplications(data as Application[]);
+    } catch (err: any) {
+      setError(err.message ?? 'Failed to load applications');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchApplications();
+  }, [fetchApplications]);
+
+  const updateStatus = useCallback(async (id: string, status: ApplicationStatus) => {
+    await supabase.from('applications').update({ status }).eq('id', id);
+    setApplications((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, status } : a)),
+    );
+  }, []);
+
+  const updateNotes = useCallback(async (id: string, notes: string) => {
+    await supabase.from('applications').update({ notes }).eq('id', id);
+    setApplications((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, notes } : a)),
+    );
+  }, []);
+
+  const updateInterviewDate = useCallback(async (id: string, interviewAt: string) => {
+    await supabase.from('applications').update({ interview_at: interviewAt }).eq('id', id);
+    setApplications((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, interview_at: interviewAt } : a)),
+    );
+  }, []);
+
+  return {
+    applications,
+    loading,
+    error,
+    updateStatus,
+    updateNotes,
+    updateInterviewDate,
+    refresh: fetchApplications,
+  };
+}
