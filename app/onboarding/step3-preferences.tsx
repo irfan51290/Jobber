@@ -21,9 +21,9 @@ export default function Step3Preferences() {
     draft?.target_roles ?? suggestedRoles.slice(0, 1),
   );
   const [careerSwitch, setCareerSwitch] = useState(draft?.career_switch ?? false);
-  const [salaryMin, setSalaryMin] = useState(String(draft?.salary_min ?? 80000));
-  const [salaryMax, setSalaryMax] = useState(String(draft?.salary_max ?? 160000));
-  const [locations, setLocations] = useState<string[]>(draft?.locations ?? ['Sydney']);
+  const [salaryMin, setSalaryMin] = useState(String(draft?.salary_min ?? 4000));
+  const [salaryMax, setSalaryMax] = useState(String(draft?.salary_max ?? 8000));
+  const [locations, setLocations] = useState<string[]>(draft?.locations ?? ['Singapore']);
   const [customRole, setCustomRole] = useState('');
   const [addingCustom, setAddingCustom] = useState(false);
   const [allRoles, setAllRoles] = useState<string[]>(suggestedRoles);
@@ -148,7 +148,7 @@ export default function Step3Preferences() {
 
         {/* Salary */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Salary range (AUD/year)</Text>
+          <Text style={styles.sectionLabel}>Salary range (SGD/month)</Text>
           <View style={styles.salaryRow}>
             <TextInput
               style={styles.salaryInput}
@@ -174,7 +174,7 @@ export default function Step3Preferences() {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Location</Text>
           <View style={styles.tagsRow}>
-            {['Sydney', 'Melbourne', 'Brisbane', 'Remote'].map((loc) => (
+            {['Singapore', 'Remote', 'Hybrid', 'Overseas'].map((loc) => (
               <RoleTag
                 key={loc}
                 label={loc}

@@ -80,6 +80,41 @@ export interface MatchCache {
   created_at: string;
 }
 
+export interface ResumeExperience {
+  company: string;
+  title: string;
+  start_date: string;
+  end_date: string | null;
+  bullets: string[];
+}
+
+export interface ResumeEducation {
+  institution: string;
+  degree: string;
+  field: string | null;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+export interface ResumeProject {
+  name: string;
+  description: string;
+  bullets: string[] | null;
+}
+
+export interface ResumeData {
+  suggested_roles?: string[];
+  career_switch_roles?: string[];
+  avatar_path?: string | null;
+  experience?: ResumeExperience[];
+  education?: ResumeEducation[];
+  tools?: string[] | null;
+  languages?: string[] | null;
+  courses?: string[] | null;
+  projects?: ResumeProject[] | null;
+  internships?: ResumeExperience[] | null;
+}
+
 export interface ParsedResume {
   name: string;
   email: string;
@@ -89,7 +124,38 @@ export interface ParsedResume {
   years_experience: number | null;
   skills: string[];
   summary: string | null;
-  raw_text: string;
+  suggested_roles: string[];
+  career_switch_roles: string[];
+  experience: ResumeExperience[];
+  education: ResumeEducation[];
+  tools: string[] | null;
+  languages: string[] | null;
+  courses: string[] | null;
+  projects: ResumeProject[] | null;
+  internships: ResumeExperience[] | null;
+}
+
+export interface ScoreDimension {
+  score: number;
+  max: number;
+  comment: string;
+}
+
+export interface ResumeScoreBreakdown {
+  keyword_match: ScoreDimension;
+  skills_alignment: ScoreDimension;
+  experience_relevance: ScoreDimension;
+  summary_quality: ScoreDimension;
+  completeness: ScoreDimension;
+  quantified_achievements: ScoreDimension;
+  education_fit: ScoreDimension;
+}
+
+export interface FitConnection {
+  section: 'Experience' | 'Projects';
+  index: number;
+  entry: string;
+  why: string;
 }
 
 export interface TailoredResumeDiff {
@@ -97,9 +163,14 @@ export interface TailoredResumeDiff {
   bullets: Array<{
     section: string;
     index: number;
-    original: string;
-    tailored: string;
+    original?: string;
+    tailored?: string;
+    tailored_bullets?: string[];
   }>;
   skills_reordered: string[];
   cover_letter: { original: string; tailored: string } | null;
+  score?: number;
+  score_breakdown?: ResumeScoreBreakdown;
+  improvement_tips?: string[];
+  connections?: FitConnection[];
 }

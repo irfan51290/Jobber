@@ -33,11 +33,22 @@ function roleOverlap(jobTitle: string, targetRoles: string[]): number {
   return best;
 }
 
-function skillsOverlap(jobSkills: string[], userSkills: string[]): number {
-  if (!jobSkills.length) return 1;
-  const userSet = new Set(userSkills.map((s) => s.toLowerCase()));
-  const matched = jobSkills.filter((s) => userSet.has(s.toLowerCase())).length;
-  return matched / jobSkills.length;
+function skillsOverlap(jobSkills: string[], jobDescription: string, userSkills: string[]): number {
+  if (!userSkills.length) return 0.4;
+  const userSkillsLower = userSkills.map((s) => s.toLowerCase());
+
+  // Use skills array if populated
+  if (jobSkills.length > 0) {
+    const userSet = new Set(userSkillsLower);
+    const matched = jobSkills.filter((s) => userSet.has(s.toLowerCase())).length;
+    return matched / jobSkills.length;
+  }
+
+  // Fall back to description text matching
+  const descLower = (jobDescription ?? '').toLowerCase();
+  const matchedInDesc = userSkillsLower.filter((s) => s.length > 2 && descLower.includes(s));
+  if (matchedInDesc.length === 0) return 0.05; // no skill overlap — sink to bottom
+  return Math.min(1, (matchedInDesc.length / Math.max(userSkillsLower.length, 1)) * 2.5);
 }
 
 function salaryFit(jMin: number | null, jMax: number | null, uMin: number | null, uMax: number | null): number {
@@ -59,7 +70,7 @@ function locationFit(loc: string, remote: boolean, userLocs: string[]): number {
 
 function calculateScore(job: any, user: UserProfile): number {
   const role = roleOverlap(job.title, user.target_roles);
-  const skills = skillsOverlap(job.skills, user.skills);
+  const skills = skillsOverlap(job.skills ?? [], job.description ?? '', user.skills);
   const salary = salaryFit(job.salary_min, job.salary_max, user.salary_min, user.salary_max);
   const location = locationFit(job.location, job.remote, user.locations);
   return Math.round(Math.min(100, role * 40 + skills * 35 + salary * 15 + location * 10));
@@ -71,7 +82,7 @@ async function generateWhyBlurb(job: any, user: UserProfile): Promise<string> {
   );
 
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4-turbo-preview',
+    model: 'gpt-4o-mini',
     messages: [
       {
         role: 'system',
@@ -129,7 +140,9 @@ serve(async (req) => {
       .order('fetched_at', { ascending: false })
       .limit(200);
 
-    const unseenJobs = (jobs ?? []).filter((j: any) => !swipedIds.has(j.id));
+    const unseenJobs = (jobs ?? []).filter(
+      (j: any) => !swipedIds.has(j.id) && j.title && j.title.trim() !== '' && j.title !== 'Unknown Title',
+    );
 
     const scored = unseenJobs
       .map((job: any) => ({ ...job, score: calculateScore(job, profile) }))
@@ -167,9 +180,16 @@ serve(async (req) => {
     );
 
     const remaining = scored.slice(20).map((job: any) => ({ ...job, why_blurb: null }));
+    const allResults = [...results, ...remaining];
+
+    // Insert a divider marker between matched (score>=40) and explore jobs
+    const matchIdx = allResults.findLastIndex((j: any) => j.score >= 40);
+    if (matchIdx >= 0 && matchIdx < allResults.length - 1) {
+      allResults.splice(matchIdx + 1, 0, { __divider: true, id: '__divider__', title: '', company: '', score: -1 });
+    }
 
     return new Response(
-      JSON.stringify({ data: [...results, ...remaining] }),
+      JSON.stringify({ data: allResults }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   } catch (err) {

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
 import { useProfileStore } from '../../src/stores/profileStore';
@@ -36,13 +36,15 @@ export default function Step1Resume() {
       if (!session) throw new Error('Not authenticated');
 
       const base64 = await FileSystem.readAsStringAsync(asset.uri, {
-        encoding: FileSystem.EncodingType.Base64,
+        encoding: 'base64' as any,
       });
+
+      const blob = await fetch(asset.uri).then((r) => r.blob());
 
       const filePath = `${session.user.id}/master-resume.pdf`;
       const { error: uploadError } = await supabase.storage
         .from('resumes')
-        .upload(filePath, decode(base64), {
+        .upload(filePath, blob, {
           contentType: 'application/pdf',
           upsert: true,
         });
@@ -72,9 +74,7 @@ export default function Step1Resume() {
         years_experience: parsed.years_experience ?? null,
         skills: parsed.skills ?? [],
         target_roles: parsed.suggested_roles ?? [],
-        cover_letter_template: parsed.summary
-          ? `Hi, I'm ${parsed.name}, ${parsed.summary}`
-          : null,
+        cover_letter_template: parsed.summary ?? null,
         master_resume_url: resumeStoragePath,
         profile_data: {
           suggested_roles: parsed.suggested_roles ?? [],
@@ -91,20 +91,10 @@ export default function Step1Resume() {
     }
   }
 
-  // Decode base64 to Uint8Array for Supabase storage upload
-  function decode(base64: string): Uint8Array {
-    const binaryStr = atob(base64);
-    const bytes = new Uint8Array(binaryStr.length);
-    for (let i = 0; i < binaryStr.length; i++) {
-      bytes[i] = binaryStr.charCodeAt(i);
-    }
-    return bytes;
-  }
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.inner}>
-        <Text style={styles.wordmark}>jobber</Text>
+        <Text style={styles.wordmark}>Jobber</Text>
 
         <View style={styles.card}>
           <Text style={styles.heading}>Upload your resume</Text>

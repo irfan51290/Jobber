@@ -51,15 +51,15 @@ export function ApplicationCard({ application, onStatusChange, onAddCalendar, on
   const hasOffer = application.status === 'offer' && application.offer_deadline;
 
   const salary = job?.salary_min
-    ? `$${Math.round(job.salary_min / 1000)}k`
+    ? `$${job.salary_min.toLocaleString()}/mo`
     : null;
 
   return (
-    <View style={[styles.card, application.status === 'offer' && styles.cardOffer]}>
+    <View style={[styles.card, application.status === 'offer' && styles.cardOffer, { borderLeftWidth: 3, borderLeftColor: statusConfig.color }]}>
       <TouchableOpacity onPress={() => setExpanded(!expanded)}>
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title} numberOfLines={1}>
+            <Text style={styles.title} numberOfLines={2}>
               {job?.title ?? 'Unknown Role'}
             </Text>
             <Text style={styles.company}>
@@ -67,7 +67,7 @@ export function ApplicationCard({ application, onStatusChange, onAddCalendar, on
               {salary ? ` · ${salary}` : ''}
             </Text>
           </View>
-          <View style={styles.statusBadge}>
+          <View style={[styles.statusBadge, { backgroundColor: statusConfig.bg, borderColor: statusConfig.color + '55' }]}>
             <View style={[styles.dot, { backgroundColor: statusConfig.color }]} />
             <Text style={[styles.statusText, { color: statusConfig.color }]}>
               {statusConfig.label}{application.status === 'offer' ? '!' : ''}
@@ -173,15 +173,16 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: typography.serif,
-    fontSize: 15,
+    fontSize: 16,
     fontStyle: 'italic',
     color: colors.text.primary,
     marginBottom: 2,
+    lineHeight: 21,
   },
   company: {
     fontFamily: typography.sans,
     fontSize: 13,
-    color: colors.accent,
+    color: colors.text.secondary,
   },
   statusBadge: {
     flexDirection: 'row',
@@ -190,9 +191,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[2],
     paddingVertical: spacing[1],
     borderRadius: radii.pill,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
+    marginLeft: spacing[2],
+    flexShrink: 0,
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
   statusText: {

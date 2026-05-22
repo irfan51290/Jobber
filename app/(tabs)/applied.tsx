@@ -117,6 +117,7 @@ export default function AppliedScreen() {
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.filterRow}
+        style={styles.filterScroll}
       >
         {FILTER_TABS.map(({ key, label }) => (
           <TouchableOpacity
@@ -124,7 +125,7 @@ export default function AppliedScreen() {
             style={[styles.filterTab, filter === key && styles.filterTabActive]}
             onPress={() => setFilter(key)}
           >
-            <Text style={[styles.filterTabText, filter === key && styles.filterTabTextActive]}>
+            <Text style={[styles.filterTabText, filter === key && styles.filterTabTextActive]} numberOfLines={1}>
               {label}
             </Text>
           </TouchableOpacity>
@@ -132,33 +133,35 @@ export default function AppliedScreen() {
       </ScrollView>
 
       {/* Applications list */}
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} size="large" />
-        </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : filtered.length === 0 ? (
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>
-            {filter === 'all' ? 'No applications yet — start swiping!' : `No ${filter} applications`}
-          </Text>
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.list}>
-          {filtered.map((app) => (
-            <ApplicationCard
-              key={app.id}
-              application={app}
-              onStatusChange={handleStatusChange}
-              onNotesChange={handleNotesChange}
-              onAddCalendar={addToCalendar}
-            />
-          ))}
-        </ScrollView>
-      )}
+      <View style={{ flex: 1 }}>
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.accent} size="large" />
+          </View>
+        ) : error ? (
+          <View style={styles.center}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        ) : filtered.length === 0 ? (
+          <View style={styles.center}>
+            <Text style={styles.emptyText}>
+              {filter === 'all' ? 'No applications yet — start swiping!' : `No ${filter} applications`}
+            </Text>
+          </View>
+        ) : (
+          <ScrollView contentContainerStyle={styles.list}>
+            {filtered.map((app) => (
+              <ApplicationCard
+                key={app.id}
+                application={app}
+                onStatusChange={handleStatusChange}
+                onNotesChange={handleNotesChange}
+                onAddCalendar={addToCalendar}
+              />
+            ))}
+          </ScrollView>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -201,6 +204,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginTop: 2,
   },
+  filterScroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
   filterRow: {
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[3],
@@ -210,15 +217,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radii.pill,
     paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
-    borderWidth: 1,
-    borderColor: colors.border,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.text.muted,
   },
   filterTabActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   filterTabText: {
     fontFamily: typography.sansMedium,
-    fontSize: 13,
-    color: colors.text.secondary,
+    fontSize: 14,
+    color: colors.text.primary,
   },
   filterTabTextActive: { color: colors.text.onAccent },
   list: { padding: spacing[4] },

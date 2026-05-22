@@ -56,8 +56,8 @@ export default function AuthScreen() {
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Text style={styles.wordmark}>jobber</Text>
-          <Text style={styles.subtitle}>Find jobs worth applying to.</Text>
+          <Text style={styles.wordmark}>Jobber</Text>
+          <Text style={styles.subtitle}>5 tailored applications. 5 minutes.</Text>
 
           <View style={styles.card}>
             <Text style={styles.heading}>

@@ -1,5 +1,6 @@
 -- Enable UUID extension
 create extension if not exists "uuid-ossp";
+create extension if not exists "pgcrypto";
 
 -- Users profile table (extends Supabase auth.users)
 create table public.users (
@@ -8,7 +9,7 @@ create table public.users (
   email text,
   phone text,
   linkedin_url text,
-  current_role text,
+  "current_role" text,
   years_experience integer,
   skills text[] default '{}',
   target_roles text[] default '{}',
@@ -28,7 +29,7 @@ create table public.users (
 
 -- Jobs table
 create table public.jobs (
-  id uuid default uuid_generate_v4() primary key,
+  id uuid default gen_random_uuid() primary key,
   title text not null,
   company text not null,
   company_logo_url text,
@@ -47,7 +48,7 @@ create table public.jobs (
 
 -- Swipes table
 create table public.swipes (
-  id uuid default uuid_generate_v4() primary key,
+  id uuid default gen_random_uuid() primary key,
   user_id uuid references public.users(id) on delete cascade not null,
   job_id uuid references public.jobs(id) on delete cascade not null,
   direction text not null check (direction in ('left', 'right')),
@@ -57,7 +58,7 @@ create table public.swipes (
 
 -- Applications table
 create table public.applications (
-  id uuid default uuid_generate_v4() primary key,
+  id uuid default gen_random_uuid() primary key,
   user_id uuid references public.users(id) on delete cascade not null,
   job_id uuid references public.jobs(id) on delete cascade not null,
   status text not null default 'applied'
@@ -74,7 +75,7 @@ create table public.applications (
 
 -- Match cache table
 create table public.match_cache (
-  id uuid default uuid_generate_v4() primary key,
+  id uuid default gen_random_uuid() primary key,
   user_id uuid references public.users(id) on delete cascade not null,
   job_id uuid references public.jobs(id) on delete cascade not null,
   score numeric(5,2) not null,

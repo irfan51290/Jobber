@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { PencilSimple, Check } from 'phosphor-react-native';
 import { colors, typography, spacing, radii } from '../../theme';
@@ -13,6 +13,10 @@ interface EditableFieldProps {
 export function EditableField({ label, value, onSave, multiline }: EditableFieldProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+
+  useEffect(() => {
+    if (!editing) setDraft(value);
+  }, [value, editing]);
 
   function save() {
     onSave(draft);

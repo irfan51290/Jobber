@@ -5,7 +5,9 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "jobber",
-    "platforms": ["ios"],
+    "platforms": [
+      "ios"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.jobber.app",
@@ -17,11 +19,21 @@
     "plugins": [
       "expo-router",
       "expo-calendar",
-      ["expo-notifications", { "sounds": [] }]
+      [
+        "expo-notifications",
+        {
+          "sounds": []
+        }
+      ],
+      "expo-font"
     ],
     "extra": {
-      "router": { "origin": false },
-      "eas": { "projectId": "YOUR_EAS_PROJECT_ID" }
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "YOUR_EAS_PROJECT_ID"
+      }
     }
   }
 }

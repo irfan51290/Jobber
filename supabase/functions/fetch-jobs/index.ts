@@ -24,7 +24,7 @@ interface NormalisedJob {
 async function fetchAdzuna(page = 1): Promise<NormalisedJob[]> {
   const appId = Deno.env.get('ADZUNA_APP_ID')!;
   const appKey = Deno.env.get('ADZUNA_APP_KEY')!;
-  const url = `https://api.adzuna.com/v1/api/jobs/au/search/${page}` +
+  const url = `https://api.adzuna.com/v1/api/jobs/sg/search/${page}` +
     `?app_id=${appId}&app_key=${appKey}` +
     `&results_per_page=50&category=it-jobs&sort_by=date`;
 
@@ -69,6 +69,72 @@ async function fetchRemotive(): Promise<NormalisedJob[]> {
   }));
 }
 
+async function fetchMyCareersFuture(page = 0): Promise<NormalisedJob[]> {
+  const res = await fetch(
+    `https://api.mycareersfuture.gov.sg/v2/jobs?limit=100&offset=${page * 100}&sortBy=new_posting_date`,
+    { headers: { 'Accept': 'application/json' } },
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+
+  return (data.results ?? [])
+    .filter((job: any) => job.title && job.title !== '')
+    .map((job: any): NormalisedJob => ({
+      title: job.title,
+      company: job.postedCompany?.name ?? 'Unknown Company',
+      company_logo_url: job.postedCompany?.logoUploadPath ?? null,
+      location: job.address?.isOverseas ? 'Overseas' : 'Singapore',
+      remote: /remote/i.test(job.title + (job.description ?? '')),
+      salary_min: job.salary?.minimum ? Math.round(job.salary.minimum) : null,
+      salary_max: job.salary?.maximum ? Math.round(job.salary.maximum) : null,
+      skills: (job.skills ?? []).map((s: any) => s.skill).filter(Boolean),
+      description: stripHtml(job.description ?? ''),
+      source: 'mycareersfuture',
+      apply_method: 'url',
+      apply_contact: job.metadata?.jobDetailsUrl ?? null,
+    }));
+}
+
+async function fetchIndeed(query = '', location = 'Singapore'): Promise<NormalisedJob[]> {
+  const url = `https://www.indeed.com/rss?q=${encodeURIComponent(query)}&l=${encodeURIComponent(location)}&sort=date&limit=50`;
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Jobber/1.0)' } });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
+    return items.map((match): NormalisedJob | null => {
+      const item = match[1];
+      const rawTitle = extractXmlTag(item, 'title');
+      const link = extractXmlTag(item, 'link');
+      const description = extractXmlTag(item, 'description');
+      const source = extractXmlTag(item, 'source');
+      if (!rawTitle) return null;
+
+      const atIdx = rawTitle.lastIndexOf(' at ');
+      const dashIdx = rawTitle.lastIndexOf(' - ');
+      let title = rawTitle;
+      let company = source || 'Unknown Company';
+      if (atIdx > 0) { title = rawTitle.slice(0, atIdx).trim(); company = rawTitle.slice(atIdx + 4).trim(); }
+      else if (dashIdx > 0) { title = rawTitle.slice(0, dashIdx).trim(); company = rawTitle.slice(dashIdx + 3).trim(); }
+
+      const cleanDesc = stripHtml(description ?? '');
+      return {
+        title, company, company_logo_url: null,
+        location, remote: /remote/i.test(rawTitle + cleanDesc),
+        salary_min: null, salary_max: null,
+        skills: extractSkills(cleanDesc),
+        description: cleanDesc,
+        source: 'indeed', apply_method: 'url', apply_contact: link || null,
+      };
+    }).filter((j): j is NormalisedJob => j !== null);
+  } catch { return []; }
+}
+
+function extractXmlTag(xml: string, tag: string): string {
+  const m = xml.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, 'i'));
+  return m?.[1]?.trim() ?? '';
+}
+
 const SKILL_KEYWORDS = [
   'React', 'TypeScript', 'JavaScript', 'Node.js', 'Python', 'Java', 'Go', 'Rust',
   'GraphQL', 'REST', 'AWS', 'GCP', 'Azure', 'Docker', 'Kubernetes', 'PostgreSQL',
@@ -96,12 +162,15 @@ serve(async (req) => {
   );
 
   try {
-    const [adzunaJobs, remotiveJobs] = await Promise.all([
+    const [adzunaJobs, remotiveJobs, mcfJobs0, mcfJobs1, indeedJobs] = await Promise.all([
       fetchAdzuna(1),
       fetchRemotive(),
+      fetchMyCareersFuture(0),
+      fetchMyCareersFuture(1),
+      fetchIndeed('', 'Singapore'),
     ]);
 
-    const allJobs = [...adzunaJobs, ...remotiveJobs];
+    const allJobs = [...adzunaJobs, ...remotiveJobs, ...mcfJobs0, ...mcfJobs1, ...indeedJobs];
 
     if (allJobs.length === 0) {
       return new Response(
